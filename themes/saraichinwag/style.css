@@ -119,6 +119,40 @@ img{
     margin: auto;
 }
 
+/* ===== QUOTES ===== */
+/* :where() keeps specificity low so the plain and aligned block variants below still win. */
+:where(.entry-content, .editor-styles-wrapper) blockquote {
+    margin: var(--space-xl) 0;
+    padding: var(--space-md) var(--space-lg);
+    border-left: 4px solid var(--color-primary);
+    background-color: color-mix(in srgb, var(--color-primary) 8%, transparent);
+    font-style: italic;
+}
+:where(.entry-content, .editor-styles-wrapper) blockquote > :first-child {
+    margin-top: 0;
+}
+:where(.entry-content, .editor-styles-wrapper) blockquote > :last-child {
+    margin-bottom: 0;
+}
+:where(.entry-content, .editor-styles-wrapper) blockquote cite {
+    display: block;
+    margin-top: var(--space-sm);
+    font-size: var(--font-size-small);
+    font-style: normal;
+}
+.wp-block-quote.has-text-align-right {
+    border-left: 0;
+    border-right: 4px solid var(--color-primary);
+}
+.wp-block-quote.has-text-align-center {
+    border-left: 0;
+}
+.wp-block-quote.is-style-plain {
+    padding: 0;
+    border: 0;
+    background: none;
+}
+
 /* ===== HEADER AND NAVIGATION ===== */ 
 .site-title {
     margin: .65em 0; /* Only vertical margins for proper flexbox centering */
