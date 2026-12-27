@@ -51,7 +51,7 @@ homeboy build <component-id>
 
 Everything not in this repo updates from `deploy-releases.yml`, which polls every 30 minutes:
 
-- **Release plugins:** Data Machine, Data Machine Business and Data Machine Socials, registered in `deploy/homeboy/components/` and the `sarai-chinwag-releases` project. Homeboy deploys each one's latest GitHub Release zip when it is newer than what's installed.
+- **Release plugins:** Data Machine, Data Machine Business and Data Machine Socials, registered in `deploy/homeboy/components/` and the `sarai-chinwag-releases` project. Homeboy deploys each one's latest GitHub Release zip when it is newer than what's installed. The poll skips plugins that were never installed, so install a new one once by name (`gh workflow run deploy-releases.yml -f component=<id> -f dry_run=false`), then activate it in WordPress.
 - **wp-coding-agents:** `deploy/wp-coding-agents/upgrade.sh` starts the host's own bounded self-upgrade when a newer release exists. That upgrades Homeboy, Roadie and Pi, then restarts Roadie. Sarai's Roadie bills through the central credential pool on homeboy-lab (`--roadie-pool-url`). See [its README](deploy/wp-coding-agents/README.md).
 
 Both follow `DEPLOY_AUTOMATION`, and manual runs default to dry run.
