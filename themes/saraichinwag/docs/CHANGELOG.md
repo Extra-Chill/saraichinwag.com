@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.5.3] - 2026-12-27
+
+### Fixed
+- style quote blocks on the front end
+
 ## [2.5.2] - 2026-02-18
 
 ### Fixed
