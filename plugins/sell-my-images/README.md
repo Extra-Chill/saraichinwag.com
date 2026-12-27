@@ -18,7 +18,7 @@ Sell My Images automatically adds "Download Hi-Res" buttons to Gutenberg image b
 ## Installation
 
 ```bash
-git clone https://github.com/Sarai-Chinwag/sell-my-images.git
+git clone https://github.com/Extra-Chill/saraichinwag.com.git  # plugin lives in plugins/sell-my-images
 cd sell-my-images && composer install
 ```
 
