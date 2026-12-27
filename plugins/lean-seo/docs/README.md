@@ -58,7 +58,7 @@ The plugin provides numerous hooks for customization. See the feature-specific d
 
 ## Support
 
-- Check the [GitHub repository](https://github.com/Sarai-Chinwag/lean-seo) for issues and updates
+- Check the [GitHub repository](https://github.com/Extra-Chill/saraichinwag.com/tree/main/plugins/lean-seo) for issues and updates
 - Review the code comments and inline documentation for implementation details
 
 ## License

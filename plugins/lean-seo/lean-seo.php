@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Lean SEO
- * Plugin URI: https://github.com/Sarai-Chinwag/lean-seo
+ * Plugin URI: https://github.com/Extra-Chill/saraichinwag.com/tree/main/plugins/lean-seo
  * Description: Lightweight SEO without the bloat. Meta tags, Open Graph, Schema markup, XML sitemaps, and per-post SEO fields. A Yoast replacement that doesn't slow your site down.
  * Version: 1.7.0
  * Author: Sarai Chinwag
