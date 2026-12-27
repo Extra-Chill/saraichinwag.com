@@ -22,6 +22,10 @@ on:
     - cron: '17,47 * * * *'
   workflow_dispatch:
     inputs:
+      component:
+        description: 'Release plugin to deploy by id. Needed for its first install: the poll only updates plugins that are already installed. Empty = every outdated plugin.'
+        type: string
+        default: ''
       dry_run:
         description: 'Plan only. Nothing on the server changes.'
         type: boolean
@@ -53,6 +57,7 @@ jobs:
         env:
           EVENT: ${{ github.event_name }}
           REQUEST_DRY_RUN: ${{ inputs.dry_run }}
+          COMPONENT: ${{ inputs.component }}
           AUTOMATION: ${{ vars.DEPLOY_AUTOMATION }}
         run: |
           set -euo pipefail
@@ -67,6 +72,11 @@ jobs:
             echo "::notice::DEPLOY_AUTOMATION is not 'enabled'; unattended runs plan only."
           fi
           command="deploy sarai-chinwag-releases --outdated"
+          if [ -n "${COMPONENT:-}" ]; then
+            [[ "${COMPONENT}" =~ ^[a-z0-9][a-z0-9-]*$ ]] || { echo "::error::invalid component id"; exit 1; }
+            test -f "deploy/homeboy/components/${COMPONENT}.json" || { echo "::error::'${COMPONENT}' is not registered in deploy/homeboy/components/"; exit 1; }
+            command="deploy sarai-chinwag-releases ${COMPONENT}"
+          fi
           if [ "${dry_run}" = true ]; then
             command="${command} --dry-run"
           else
