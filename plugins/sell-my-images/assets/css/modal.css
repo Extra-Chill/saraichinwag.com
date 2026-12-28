@@ -790,4 +790,15 @@ body.smi-modal-open {
     font-size: 0.75rem;
 }
 
-/* upload-link removed */
+.smi-upload-link {
+    margin: 12px 0;
+    text-align: center;
+    font-size: 0.875rem;
+    color: #555;
+}
+
+.smi-upload-link a {
+    color: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+}
