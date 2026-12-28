@@ -51,11 +51,11 @@ class PaymentService {
 	 *
 	 * @param array  $image_data Image data including dimensions.
 	 * @param string $resolution Resolution multiplier.
-	 * @param string $email Customer email.
+	 * @param string|null $email Customer email. Optional: Stripe collects it when omitted.
 	 * @param string $job_id Job ID for tracking.
 	 * @return array|\WP_Error Checkout session data or error.
 	 */
-	public function create_checkout_session( array $image_data, string $resolution, string $email, string $job_id ): array|\WP_Error {
+	public function create_checkout_session( array $image_data, string $resolution, ?string $email, string $job_id ): array|\WP_Error {
 		// Calculate pricing.
 		$cost_data = CostCalculator::calculate_cost_detailed( $image_data, $resolution );
 
@@ -91,8 +91,8 @@ class PaymentService {
 				),
 			),
 			'mode'                 => 'payment',
-			'success_url'          => $this->get_current_page_url() . '?smi_payment=success&session_id={CHECKOUT_SESSION_ID}&job_id=' . $job_id,
-			'cancel_url'           => $this->get_current_page_url() . '?smi_payment=cancelled&job_id=' . $job_id,
+			'success_url'          => $this->get_return_url( $job_id, 'success' ),
+			'cancel_url'           => $this->get_return_url( $job_id, 'cancel' ),
 			'metadata'             => array(
 				'job_id'     => $job_id,
 				'resolution' => $resolution,
@@ -100,6 +100,10 @@ class PaymentService {
 			),
 			'context'              => 'sell-my-images', // For stripe_integration_checkout_params filter.
 		);
+
+		if ( $email && is_email( $email ) ) {
+			$session_data['customer_email'] = $email;
+		}
 
 		// Create session using shared StripeClient.
 		$result = StripeClient::create_checkout_session( $session_data );
@@ -313,13 +317,37 @@ class PaymentService {
 	}
 
 	/**
-	 * Get current page URL for redirect
+	 * Build the URL Stripe sends the buyer back to.
 	 *
-	 * @return string Current page URL.
+	 * The parameter names are the ones src/checkout/index.ts reads to resume the
+	 * job. The page may already have a query string (Pinterest adds its own), so
+	 * the arguments are merged rather than appended.
+	 *
+	 * @param string $job_id Job ID.
+	 * @param string $status Either 'success' or 'cancel'.
+	 * @return string Return URL.
 	 */
-	private function get_current_page_url(): string {
-		// Try to get from HTTP_REFERER first (most reliable for checkout flow).
-		if ( isset( $_SERVER['HTTP_REFERER'] ) && ! empty( $_SERVER['HTTP_REFERER'] ) ) {
+	private function get_return_url( string $job_id, string $status ): string {
+		return add_query_arg(
+			array(
+				'smi_job_id' => $job_id,
+				'smi_status' => $status,
+			),
+			$this->get_current_page_url( $job_id )
+		);
+	}
+
+	/**
+	 * Get the page the buyer is purchasing from.
+	 *
+	 * Checkout runs in a REST request, so the current URL is an API endpoint.
+	 * Use the referring page, or the job's post when the browser sends no referer.
+	 *
+	 * @param string $job_id Job ID.
+	 * @return string Page URL.
+	 */
+	private function get_current_page_url( string $job_id ): string {
+		if ( ! empty( $_SERVER['HTTP_REFERER'] ) ) {
 			$referer = esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) );
 			// Make sure it's from the same domain.
 			if ( strpos( $referer, home_url() ) === 0 ) {
@@ -327,17 +355,10 @@ class PaymentService {
 			}
 		}
 
-		// Fallback to current page.
-		$protocol = is_ssl() ? 'https://' : 'http://';
-		$host     = isset( $_SERVER['HTTP_HOST'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) ) : '';
-		$uri      = isset( $_SERVER['REQUEST_URI'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) : '';
+		$job       = JobManager::get_job( $job_id );
+		$permalink = is_wp_error( $job ) || empty( $job->post_id ) ? false : get_permalink( (int) $job->post_id );
 
-		// If no host available (CLI, bots), fall back to site URL.
-		if ( empty( $host ) ) {
-			return home_url( '/' );
-		}
-
-		return $protocol . $host . $uri;
+		return $permalink ? $permalink : home_url( '/' );
 	}
 
 	/**

@@ -48,10 +48,10 @@ $.ajax({
 ## Payment Flow
 
 **Checkout Process**
-1. User selects resolution (email optional)
+1. User selects resolution
 2. JavaScript creates checkout session via API
 3. Redirect to Stripe-hosted payment page
-4. Return to site with payment status (email backfilled from Stripe if not provided)
+4. Return to site with payment status (Stripe collects the email)
 5. Modal displays processing status
 
 **Status Polling**
@@ -68,7 +68,7 @@ setInterval(() => {
 
 **Modal States**
 - Loading: Initial data retrieval
-- Main: Resolution selection and email input
+- Main: Resolution selection
 - Processing: Payment and upscaling status
 - Completed: Download ready notification
 - Error: Problem resolution interface
