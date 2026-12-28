@@ -112,7 +112,8 @@ class UploadCheckoutService {
 		$session = ( new PaymentService() )->create_checkout_session( $upload, $resolution, null, $job['job_id'] );
 		if ( is_wp_error( $session ) ) {
 			JobManager::delete_job( $job['job_id'] );
-			return $session;
+			error_log( 'SMI: Checkout failed for an uploaded picture: ' . $session->get_error_message() );
+			return new \WP_Error( 'checkout_failed', __( 'Checkout is not working right now. Please try again later.', 'sell-my-images' ), array( 'status' => 502 ) );
 		}
 
 		JobManager::update_checkout_session( $job['job_id'], $session['session_id'] );
@@ -158,12 +159,14 @@ class UploadCheckoutService {
 	}
 
 	/**
-	 * Check that images are on sale and Stripe is set up.
+	 * Check that images are on sale.
+	 *
+	 * Whether Stripe works is left to checkout, because asking means a call to Stripe.
 	 *
 	 * @return true|\WP_Error
 	 */
 	private static function check_enabled() {
-		if ( ! get_option( 'smi_enabled', '1' ) || is_wp_error( ( new PaymentService() )->validate_configuration() ) ) {
+		if ( ! get_option( 'smi_enabled', '1' ) ) {
 			return new \WP_Error( 'unavailable', __( 'Upscaling is switched off right now. Please try again later.', 'sell-my-images' ), array( 'status' => 503 ) );
 		}
 

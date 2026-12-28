@@ -263,7 +263,6 @@ class PaymentService {
 		}
 
 		$this->update_job_payment_status( $job_id, 'refunded', null, null, ( $charge['amount'] ?? 0 ) / 100 );
-		JobManager::update_job_status( $job_id, 'refunded' );
 	}
 
 	/**

@@ -12,17 +12,17 @@ namespace SellMyImages\Tests\Unit\Services;
 use SellMyImages\Managers\JobManager;
 use SellMyImages\Managers\UploadManager;
 use SellMyImages\Services\UpscalingService;
-use StripeIntegration\StripeClient;
-
-// The stub stands in for StripeIntegration\StripeClient only when the real plugin isn't loaded.
-if ( ! class_exists( StripeClient::class ) ) {
-	require_once dirname( __DIR__, 2 ) . '/stubs/StripeClientStub.php';
-}
-
 /**
  * UploadCheckoutServiceTest class
  */
 class UploadCheckoutServiceTest extends \WP_UnitTestCase {
+
+	/**
+	 * Requests the Stripe library tried to send, as "path => parameters".
+	 *
+	 * @var \ArrayObject
+	 */
+	private $stripe_requests;
 
 	/**
 	 * Set up each test.
@@ -30,17 +30,67 @@ class UploadCheckoutServiceTest extends \WP_UnitTestCase {
 	public function set_up(): void {
 		parent::set_up();
 
-		if ( ! method_exists( StripeClient::class, 'reset' ) ) {
-			$this->markTestSkipped( 'Needs the StripeClient stub; the real stripe-integration plugin is loaded.' );
-		}
+		update_option(
+			'stripe_integration_settings',
+			array(
+				'test_mode'       => true,
+				'test_secret_key' => 'sk_test_fake',
+			)
+		);
 
-		StripeClient::reset();
-		StripeClient::$mock_response = array(
-			'id'           => 'cs_test_upload',
-			'url'          => 'https://checkout.stripe.com/c/pay/cs_test_upload',
-			'amount_total' => 130,
+		// Replace the network under the real Stripe library, not our own code.
+		$this->stripe_requests = new \ArrayObject();
+		\Stripe\ApiRequestor::setHttpClient(
+			new class( $this->stripe_requests ) implements \Stripe\HttpClient\ClientInterface {
+				/**
+				 * Request log.
+				 *
+				 * @var \ArrayObject
+				 */
+				private $log;
+
+				/**
+				 * Keep the log.
+				 *
+				 * @param \ArrayObject $log Request log.
+				 */
+				public function __construct( $log ) {
+					$this->log = $log;
+				}
+
+				/**
+				 * Answer like Stripe, including its refusal of made-up refund reasons.
+				 *
+				 * @param string $method   HTTP method.
+				 * @param string $url      URL.
+				 * @param array  $headers  Headers.
+				 * @param array  $params   Parameters.
+				 * @param bool   $has_file Whether a file is attached.
+				 * @param string $api_mode API mode.
+				 * @return array Body, status code and headers.
+				 */
+				public function request( $method, $url, $headers, $params, $has_file, $api_mode = 'v1' ) {
+					$path               = wp_parse_url( $url, PHP_URL_PATH );
+					$this->log[ $path ] = $params;
+					if ( isset( $params['reason'] ) && ! in_array( $params['reason'], array( 'duplicate', 'fraudulent', 'requested_by_customer' ), true ) ) {
+						return array( '{"error":{"type":"invalid_request_error","message":"Invalid reason"}}', 400, array() );
+					}
+					$body = '/v1/refunds' === $path
+						? '{"id":"re_test","object":"refund"}'
+						: '{"id":"cs_test_upload","object":"checkout.session","url":"https://checkout.stripe.com/c/pay/cs_test_upload","amount_total":130}';
+					return array( $body, 200, array() );
+				}
+			}
 		);
 		update_option( 'smi_markup_percentage', 550 );
+	}
+
+	/**
+	 * Give Stripe its network back.
+	 */
+	public function tear_down(): void {
+		\Stripe\ApiRequestor::setHttpClient( null );
+		parent::tear_down();
 	}
 
 	/**
@@ -174,6 +224,10 @@ class UploadCheckoutServiceTest extends \WP_UnitTestCase {
 		};
 		( new UpscalingService( $upscaler ) )->start_upscaling_process( $job_id );
 
-		$this->assertSame( 'pi_upload', StripeClient::$last_refund );
+		$this->assertSame( 'pi_upload', $this->stripe_requests['/v1/refunds']['payment_intent'] ?? null );
+		$job = JobManager::get_job( $job_id );
+		$this->assertSame( 'failed', $job->status );
+		$this->assertSame( 'refunded', $job->payment_status );
+		$this->assertNotEmpty( $job->refunded_at );
 	}
 }

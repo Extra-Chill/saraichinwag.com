@@ -37,24 +37,6 @@ class StripeClient {
 	public static $mock_validate = true;
 
 	/**
-	 * Payment intent passed to the last create_refund call.
-	 *
-	 * @var string|null
-	 */
-	public static $last_refund = null;
-
-	/**
-	 * Create refund stub.
-	 *
-	 * @param string $payment_intent Payment intent ID.
-	 * @return array
-	 */
-	public static function create_refund( $payment_intent ) {
-		self::$last_refund = $payment_intent;
-		return array( 'id' => 're_stub' );
-	}
-
-	/**
 	 * Create checkout session stub.
 	 *
 	 * @param array $params Session parameters.
@@ -81,6 +63,5 @@ class StripeClient {
 		self::$mock_response = null;
 		self::$last_params   = null;
 		self::$mock_validate = true;
-		self::$last_refund   = null;
 	}
 }
