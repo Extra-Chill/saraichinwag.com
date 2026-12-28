@@ -186,6 +186,21 @@ function injectButtons( root?: Element | null ): void {
 }
 
 /**
+ * Get the URL of the picture next to a button, as it is right now.
+ *
+ * Lazy loaders put a `data:` placeholder in `src` until the picture scrolls into
+ * view, so a URL saved at page load can be blank. Returns '' while the
+ * placeholder is still there, so callers can use the server's URL instead.
+ *
+ * @param button The buy button that was clicked.
+ */
+function getLoadedImageSrc( button: HTMLElement ): string {
+	const img = button.closest( '.wp-block-image' )?.querySelector< HTMLImageElement >( 'img' );
+	const src = img?.currentSrc || img?.src || button.dataset.src || '';
+	return src.startsWith( 'data:' ) ? '' : src;
+}
+
+/**
  * Watch for dynamically added images (infinite scroll, load-more, etc.)
  * and re-run button injection when new content appears.
  */
@@ -272,7 +287,7 @@ const Modal = {
 		this.currentImage = {
 			attachmentId: parseInt( button.dataset.attachmentId || '0', 10 ),
 			postId: parseInt( button.dataset.postId || '0', 10 ),
-			src: button.dataset.src || '',
+			src: getLoadedImageSrc( button ),
 			width: parseInt( button.dataset.width || '0', 10 ),
 			height: parseInt( button.dataset.height || '0', 10 ),
 		};
@@ -347,7 +362,7 @@ const Modal = {
 		// Update preview image.
 		const previewImg = main.querySelector< HTMLImageElement >( '.smi-preview-image' );
 		if ( previewImg ) {
-			previewImg.src = img.src;
+			previewImg.src = img.src || data.image.src;
 			previewImg.alt = 'Preview';
 		}
 
