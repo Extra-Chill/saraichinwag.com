@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.1] - 2026-12-28
+
+### Fixed
+- purge the site cache after deploys
+
 ## [1.0.0] - 2026-12-20
 
 ### Added
