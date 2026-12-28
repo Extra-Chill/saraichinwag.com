@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.8.0] - 2026-12-28
+
+### Added
+- show the lowest price on the buy button
+
 ## [1.7.4] - 2026-12-28
 
 ### Fixed
