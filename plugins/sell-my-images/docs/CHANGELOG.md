@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.4] - 2026-12-28
+
+### Fixed
+- show the picture in the purchase modal when it is lazy-loaded
+
 ## [1.7.3] - 2026-12-28
 
 ### Fixed
