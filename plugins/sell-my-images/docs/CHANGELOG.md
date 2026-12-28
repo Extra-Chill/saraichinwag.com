@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.8.1] - 2026-12-28
+
+### Fixed
+- show the price on featured image buttons too
+
 ## [1.8.0] - 2026-12-28
 
 ### Added
