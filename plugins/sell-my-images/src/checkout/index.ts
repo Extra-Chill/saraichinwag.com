@@ -191,6 +191,8 @@ function injectButtons( root?: Element | null ): void {
  * Lazy loaders put a `data:` placeholder in `src` until the picture scrolls into
  * view, so a URL saved at page load can be blank. Returns '' while the
  * placeholder is still there, so callers can use the server's URL instead.
+ *
+ * @param button The buy button that was clicked.
  */
 function getLoadedImageSrc( button: HTMLElement ): string {
 	const img = button.closest( '.wp-block-image' )?.querySelector< HTMLImageElement >( 'img' );
