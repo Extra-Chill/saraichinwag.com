@@ -207,7 +207,9 @@ class SellMyImages {
         // Provide post context and button text for client-side button injection.
         wp_localize_script( 'smi-checkout', 'smiData', array(
             'postId'     => get_the_ID(),
-            'buttonText' => apply_filters( 'smi_button_text', get_option( 'smi_button_text', __( 'Download Hi-Res', 'sell-my-images' ) ) ),
+            'buttonText' => \SellMyImages\Content\BlockProcessor::get_button_text(),
+            // Cast so an empty list is still an object in JavaScript.
+            'buttonTexts' => (object) \SellMyImages\Content\BlockProcessor::get_post_button_texts( (int) get_the_ID() ),
         ) );
 
         // Output modal HTML to footer

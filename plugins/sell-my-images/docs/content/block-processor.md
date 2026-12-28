@@ -65,7 +65,7 @@ $button_html = \SellMyImages\Content\BlockProcessor::generate_external_button_ht
 ```
 
 **Filter Support**
-- `smi_button_text` - Customize button label
+- `smi_button_text` - Customize button label (the lowest price is added after it, e.g. "Download Hi-Res from $1.30")
 - `smi_min_image_size` - Adjust size threshold
 - `smi_load_assets` - Control asset loading
 

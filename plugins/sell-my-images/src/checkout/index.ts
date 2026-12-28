@@ -8,7 +8,7 @@
  */
 
 declare const wpApiSettings: { root: string; nonce: string } | undefined;
-declare const smiData: { postId: number; buttonText: string } | undefined;
+declare const smiData: { postId: number; buttonText: string; buttonTexts?: Record< string, string > } | undefined;
 
 // GA4 gtag() type declaration
 declare function gtag( event: 'event', eventName: string, params?: Record< string, unknown > ): void;
@@ -178,7 +178,7 @@ function injectButtons( root?: Element | null ): void {
 
 		const span = document.createElement( 'span' );
 		span.className = 'smi-button-text';
-		span.textContent = buttonText;
+		span.textContent = smiData?.buttonTexts?.[ attachmentId ] || buttonText;
 		btn.appendChild( span );
 
 		figure.appendChild( btn );

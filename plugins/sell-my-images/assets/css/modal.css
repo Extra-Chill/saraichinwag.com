@@ -26,6 +26,7 @@ figure.wp-block-image {
     cursor: pointer;
     font-size: 13px;
     font-weight: 600;
+    white-space: nowrap;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
