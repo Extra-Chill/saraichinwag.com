@@ -191,19 +191,27 @@ class BlockProcessor {
 	/**
 	 * Get the button label for every image in a post, keyed by attachment ID.
 	 *
+	 * Covers the featured image as well as images in the content, because themes
+	 * can show the featured image as an image block with its own buy button.
+	 *
 	 * @param int $post_id Post ID.
 	 * @return array<int, string> Labels.
 	 */
 	public static function get_post_button_texts( int $post_id ): array {
-		$texts = array();
-		$post  = get_post( $post_id );
+		$post = get_post( $post_id );
+		if ( ! $post ) {
+			return array();
+		}
 
-		if ( $post && preg_match_all( '/wp-image-(\d+)/', $post->post_content, $matches ) ) {
-			$ids = array_unique( array_map( 'intval', $matches[1] ) );
-			_prime_post_caches( $ids, false, true );
-			foreach ( $ids as $attachment_id ) {
-				$texts[ $attachment_id ] = self::get_button_text( $attachment_id );
-			}
+		preg_match_all( '/wp-image-(\d+)/', $post->post_content, $matches );
+		$ids   = array_map( 'intval', $matches[1] );
+		$ids[] = (int) get_post_thumbnail_id( $post );
+		$ids   = array_unique( array_filter( $ids ) );
+		_prime_post_caches( $ids, false, true );
+
+		$texts = array();
+		foreach ( $ids as $attachment_id ) {
+			$texts[ $attachment_id ] = self::get_button_text( $attachment_id );
 		}
 
 		return $texts;
