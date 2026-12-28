@@ -50,6 +50,7 @@ class Constants {
      * Image Processing Configuration
      */
     const MIN_IMAGE_SIZE = 100; // Minimum width/height in pixels
+	const MAX_UPLOAD_OUTPUT_MEGAPIXELS = 100; // Largest result sold for a visitor's own picture.
     const EXCLUDED_IMAGE_TYPES = array( 'image/svg+xml' );
     
     /**

@@ -46,7 +46,7 @@ export default function Edit( { attributes, setAttributes }: BlockEditProps< Ima
                     <RangeControl
                         label={ __( 'Max File Size (MB)', 'sell-my-images' ) }
                         value={ maxFileSize }
-                        onChange={ ( value ) => setAttributes( { maxFileSize: value ?? 10 } ) }
+                        onChange={ ( value ) => setAttributes( { maxFileSize: value ?? 8 } ) }
                         min={ 1 }
                         max={ 25 }
                     />

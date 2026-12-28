@@ -26,6 +26,9 @@ namespace StripeIntegration {
 namespace {
 	// The upscaler accepts every job instantly.
 	add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
+		if ( false !== strpos( $url, 'upsampler.com' ) ) {
+			update_option( 'fake_upscaler_image', json_decode( $args['body'], true )['input']['imageUrl'] );
+		}
 		return false === strpos( $url, 'upsampler.com' ) ? $pre : array( 'headers' => array(), 'body' => '{"id":"up_1"}', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
 	}, 10, 3 );
 	// Like the live theme: the featured image is shown as an image block that is not in post_content.
@@ -54,7 +57,8 @@ namespace {
 		}
 		if ( 'job' === $step ) {
 			$job = get_option( 'fake_job' );
-			wp_send_json( array( 'email' => $job['email'], 'payment_status' => $job['payment_status'] ) );
+			$file = str_replace( wp_upload_dir()['baseurl'], wp_upload_dir()['basedir'], get_option( 'fake_upscaler_image' ) );
+			wp_send_json( array( 'email' => $job['email'], 'payment_status' => $job['payment_status'], 'source_type' => $job['source_type'], 'resolution' => $job['resolution'], 'upsampler_url_ok' => file_exists( $file ) && 'http' === substr( get_option( 'fake_upscaler_image' ), 0, 4 ) ) );
 		}
 	}, 99 );
 }
@@ -92,4 +96,13 @@ $post_id = wp_insert_post(
 	)
 );
 set_post_thumbnail( $post_id, $attachment_id );
+wp_insert_post(
+	array(
+		'import_id'    => 4322,
+		'post_type'    => 'page',
+		'post_title'   => 'Upscale your own',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:smi/image-uploader /-->',
+	)
+);
 echo 'seeded';

@@ -94,6 +94,9 @@ class UpscalingService {
         
         if ( is_wp_error( $result ) ) {
             JobManager::update_job_status( $job_id, 'failed' );
+			// The buyer has already paid, so a job that never starts must be refunded too.
+			error_log( 'SMI: Upscaling could not start for job ' . $job_id . ': ' . $result->get_error_message() );
+			$this->process_automatic_refund( $job, __( 'The upscaler could not start on your image.', 'sell-my-images' ) );
             return;
         }
         
@@ -206,6 +209,11 @@ class UpscalingService {
         // Download and store the upscaled file locally
         $local_path = \SellMyImages\Managers\DownloadManager::store_processed_file( $upscaled_url, $job->job_id );
         
+		// A visitor's own picture is not needed once the result is stored.
+		if ( ! is_wp_error( $local_path ) && $local_path && 'upload' === ( $job->source_type ?? '' ) && ! empty( $job->upload_file_path ) ) {
+			wp_delete_file( $job->upload_file_path );
+		}
+
         // Essential user flow log - upscaling completed
         error_log( 'SMI: Upscaling completed for job ' . $job->job_id . ' (customer: ' . ( $job->email ?: 'no-email' ) . ')' );
     }
