@@ -30,6 +30,8 @@ jobs:
       php-version: '8.5'
       differential-gating: 'true'
       baseline-commands: auto
+      # Each comment emails everyone on the PR. Results are in the checks and step summary.
+      pr-comment: 'off'
     secrets: inherit
 
   site:
