@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.3] - 2026-12-28
+
+### Fixed
+- let shoppers check out without typing an email
+
 ## [1.7.2] - 2026-12-20
 
 ### Fixed
