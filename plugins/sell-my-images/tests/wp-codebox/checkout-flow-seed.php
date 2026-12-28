@@ -28,6 +28,11 @@ namespace {
 	add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
 		return false === strpos( $url, 'upsampler.com' ) ? $pre : array( 'headers' => array(), 'body' => '{"id":"up_1"}', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
 	}, 10, 3 );
+	// Like the live theme: the featured image is shown as an image block that is not in post_content.
+	add_filter( 'the_content', function ( $html ) {
+		$id = get_post_thumbnail_id();
+		return '<figure class="wp-block-image">' . wp_get_attachment_image( $id, 'full', false, array( 'class' => 'wp-image-' . $id ) ) . '</figure>' . $html;
+	} );
 	// A lazy loader that has not swapped in the real picture yet.
 	add_filter( 'the_content', function ( $html ) {
 		return preg_replace( '/(<img[^>]*?) src="[^"]+"/', '$1 src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA4OTYgMTI4MCc+PC9zdmc+"', preg_replace( '/ srcset="[^"]*"/', '', $html ) );
@@ -78,12 +83,13 @@ $attachment_id = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 
 wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $file ) );
 $url = wp_get_attachment_url( $attachment_id );
 
-wp_insert_post(
+$post_id = wp_insert_post(
 	array(
 		'import_id'    => 4321,
 		'post_title'   => 'Disco balls',
 		'post_status'  => 'publish',
-		'post_content' => '<!-- wp:image {"id":' . $attachment_id . '} --><figure class="wp-block-image"><img src="' . $url . '" class="wp-image-' . $attachment_id . '" width="896" height="1280"/></figure><!-- /wp:image -->',
+		'post_content' => '<p>Shiny.</p>',
 	)
 );
+set_post_thumbnail( $post_id, $attachment_id );
 echo 'seeded';
