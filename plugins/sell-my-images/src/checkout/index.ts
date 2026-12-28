@@ -506,7 +506,8 @@ const Modal = {
 					'GET',
 				);
 
-				if ( result.status === 'completed' ) {
+				// A finished job has no link until its file is stored here, a few seconds later.
+				if ( result.status === 'completed' && result.download_url ) {
 					this.showCompleted( result );
 					return;
 				}

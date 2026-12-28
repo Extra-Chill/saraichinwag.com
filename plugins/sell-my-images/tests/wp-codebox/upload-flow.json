@@ -1,0 +1,40 @@
+{
+  "schema": "wp-codebox/workspace-recipe/v1",
+  "runtime": {
+    "backend": "wordpress-playground",
+    "name": "sell-my-images-upload-flow",
+    "wp": "latest"
+  },
+  "inputs": {
+    "mounts": [
+      {
+        "source": "../../",
+        "target": "/wordpress/wp-content/plugins/sell-my-images",
+        "mode": "readonly"
+      }
+    ]
+  },
+  "workflow": {
+    "steps": [
+      {
+        "command": "wordpress.run-php",
+        "args": [
+          "code-file=./checkout-flow-seed.php"
+        ]
+      },
+      {
+        "command": "wordpress.browser-actions",
+        "args": [
+          "device=iPhone 14",
+          "step-timeout=20s",
+          "timeout=120s",
+          "capture=steps,console,errors,network,screenshot",
+          "steps-json=[{\"kind\": \"navigate\", \"url\": \"/?page_id=4322\", \"waitFor\": \"load\"}, {\"kind\": \"waitFor\", \"selector\": \".smi-dropzone\"}, {\"kind\": \"screenshot\", \"name\": \"start\"}, {\"kind\": \"evaluate\", \"expression\": \"return getComputedStyle(document.querySelector('.smi-chosen')).display+getComputedStyle(document.querySelector('.smi-uploader-loading')).display;\", \"assert\": \"nonenone\"}, {\"kind\": \"evaluate\", \"expression\": \"const c=document.createElement('canvas');c.width=4032;c.height=3024;const x=c.getContext('2d');x.fillStyle='#5a3c8c';x.fillRect(0,0,4032,3024);x.fillStyle='#fc0';x.fillRect(80,80,200,200);return new Promise(r=>c.toBlob(b=>{const d=new DataTransfer();d.items.add(new File([b],'mine.jpg',{type:'image/jpeg'}));const i=document.querySelector('.smi-file-input');i.files=d.files;i.dispatchEvent(new Event('change'));r(true);},'image/jpeg'));\", \"assert\": true}, {\"kind\": \"waitFor\", \"selector\": \".smi-error:not([hidden])\"}, {\"kind\": \"evaluate\", \"expression\": \"return document.querySelector('.smi-error').textContent.includes('already 4032 × 3024');\", \"assert\": true}, {\"kind\": \"screenshot\", \"name\": \"too-big\"}, {\"kind\": \"evaluate\", \"expression\": \"const c=document.createElement('canvas');c.width=896;c.height=1280;const x=c.getContext('2d');x.fillStyle='#5a3c8c';x.fillRect(0,0,896,1280);x.fillStyle='#fc0';x.fillRect(80,80,200,200);return new Promise(r=>c.toBlob(b=>{const d=new DataTransfer();d.items.add(new File([b],'mine.jpg',{type:'image/jpeg'}));const i=document.querySelector('.smi-file-input');i.files=d.files;i.dispatchEvent(new Event('change'));r(true);},'image/jpeg'));\", \"assert\": true}, {\"kind\": \"waitFor\", \"selector\": \".smi-chosen:not([hidden])\"}, {\"kind\": \"evaluate\", \"expression\": \"return document.querySelector('.smi-error').hidden && document.querySelector('.smi-upload-preview').naturalWidth===896;\", \"assert\": true}, {\"kind\": \"evaluate\", \"expression\": \"return document.querySelector('.smi-checkout-button').textContent;\", \"assert\": \"Checkout - $1.30\"}, {\"kind\": \"evaluate\", \"expression\": \"return document.documentElement.scrollWidth<=window.innerWidth;\", \"assert\": true}, {\"kind\": \"screenshot\", \"name\": \"priced\"}, {\"kind\": \"click\", \"selector\": \".smi-resolution-option >> nth=1\"}, {\"kind\": \"evaluate\", \"expression\": \"return document.querySelector('.smi-checkout-button').textContent;\", \"assert\": \"Checkout - $4.94\"}, {\"kind\": \"click\", \"selector\": \".smi-checkout-button\"}, {\"kind\": \"waitFor\", \"selector\": \"#fake-stripe\"}, {\"kind\": \"click\", \"selector\": \"#pay\"}, {\"kind\": \"waitFor\", \"selector\": \".smi-completed a[download]\"}, {\"kind\": \"screenshot\", \"name\": \"download-ready\"}, {\"kind\": \"evaluate\", \"expression\": \"return document.body.classList.contains('page-id-4322');\", \"assert\": true}, {\"kind\": \"navigate\", \"url\": \"/?fake_stripe=job\", \"waitFor\": \"load\"}, {\"kind\": \"evaluate\", \"expression\": \"const j=JSON.parse(document.body.innerText); return [j.email,j.payment_status,j.source_type,j.resolution,j.upsampler_url_ok].join();\", \"assert\": \"buyer@example.com,paid,upload,8x,true\"}]"
+        ]
+      }
+    ]
+  },
+  "artifacts": {
+    "directory": "/tmp/smi-upload-flow"
+  }
+}

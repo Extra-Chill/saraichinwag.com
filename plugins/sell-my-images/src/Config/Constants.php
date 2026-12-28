@@ -50,13 +50,14 @@ class Constants {
      * Image Processing Configuration
      */
     const MIN_IMAGE_SIZE = 100; // Minimum width/height in pixels
+	const MAX_UPLOAD_OUTPUT_MEGAPIXELS = 100; // Largest result sold for a visitor's own picture.
     const EXCLUDED_IMAGE_TYPES = array( 'image/svg+xml' );
     
     /**
      * Job Management Configuration
      */
     const VALID_JOB_STATUSES = array( 'awaiting_payment', 'pending', 'processing', 'completed', 'failed', 'abandoned' );
-    const VALID_PAYMENT_STATUSES = array( 'pending', 'paid', 'failed' );
+    const VALID_PAYMENT_STATUSES = array( 'pending', 'paid', 'failed', 'refunded' );
     
     /**
      * Cleanup Configuration

@@ -636,6 +636,16 @@ class JobManager {
             $sanitized['amount_charged'] = floatval( $payment_data['amount_charged'] );
         }
         
+		foreach ( array( 'refunded_at', 'refund_reason' ) as $field ) {
+			if ( isset( $payment_data[ $field ] ) ) {
+				$sanitized[ $field ] = sanitize_text_field( $payment_data[ $field ] );
+			}
+		}
+
+		if ( isset( $payment_data['refund_amount'] ) ) {
+			$sanitized['refund_amount'] = floatval( $payment_data['refund_amount'] );
+		}
+
         return $sanitized;
     }
     

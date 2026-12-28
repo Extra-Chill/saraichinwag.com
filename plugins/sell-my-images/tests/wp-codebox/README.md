@@ -20,3 +20,14 @@ The post's picture is a lazy-load placeholder, so the modal has to find the real
 It guards four bugs found in December 2026: a blank email crashed checkout, the
 return URL used parameters the modal never read, the checkout button sat below the
 fold on phones, and the preview was blank when the picture had not lazy-loaded.
+
+## Upload flow
+
+`upload-flow.json` uses the same seed to buy an upscale of the visitor's own picture:
+a picture that is already big is refused with a readable message, a normal one shows
+its prices, and paying returns to the same page with a download link. It guards the
+upload routes, which were missing from February to December 2026.
+
+```bash
+wp-codebox recipe-run --recipe ./upload-flow.json --json
+```

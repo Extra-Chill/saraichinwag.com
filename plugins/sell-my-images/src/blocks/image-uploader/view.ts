@@ -1,309 +1,245 @@
 /**
- * Frontend script for Image Uploader block
+ * Frontend script for the Image Uploader block.
+ *
+ * Uploads a visitor's picture, shows what each size costs, and sends them to
+ * Stripe. The checkout modal (src/checkout/index.ts) handles their return.
  */
 
-interface PricingTier {
-    output_width: number;
-    output_height: number;
-    price: number;
+interface Price {
+	price: number;
+	width: number;
+	height: number;
 }
 
-interface Pricing {
-    '4x'?: PricingTier;
-    '8x'?: PricingTier;
-    [key: string]: PricingTier | undefined;
+interface UploadResult {
+	upload_id: string;
+	width: number;
+	height: number;
+	prices: Record< string, Price >;
 }
 
-interface ImageInfo {
-    width: number;
-    height: number;
+interface CheckoutResult {
+	checkout_url: string;
 }
 
-interface UploadResponse {
-    success: boolean;
-    upload_id?: string;
-    pricing?: Pricing;
-    image_info?: ImageInfo;
-    message?: string;
+const FILE_TYPES = [ 'image/jpeg', 'image/png', 'image/webp' ];
+
+/**
+ * POST to the plugin's REST API.
+ *
+ * @param {string}   url  Endpoint URL.
+ * @param {BodyInit} body Request body.
+ * @param {string}   type Content type of the body.
+ * @return {Promise<Object>} Parsed response. Rejects with a message fit to show the visitor.
+ */
+async function post< T >(
+	url: string,
+	body: BodyInit,
+	type: string
+): Promise< T > {
+	const failed = 'Something went wrong. Please try again.';
+	let response: Response;
+	let data: ( T & { message?: string } ) | null;
+
+	try {
+		response = await fetch( url, {
+			method: 'POST',
+			headers: { 'Content-Type': type },
+			body,
+		} );
+		data = await response.json();
+	} catch {
+		throw new Error( failed );
+	}
+
+	if ( ! response.ok || ! data ) {
+		throw new Error( data?.message || failed );
+	}
+	return data;
 }
 
-interface CheckoutResponse {
-    success: boolean;
-    checkout_url?: string;
-    message?: string;
+/**
+ * Wire up one uploader.
+ *
+ * @param {HTMLElement} root Block wrapper.
+ */
+function initUploader( root: HTMLElement ): void {
+	const find = < T extends HTMLElement >( selector: string ): T =>
+		root.querySelector< T >( selector ) as T;
+
+	const dropzone = find( '.smi-dropzone' );
+	const fileInput = find< HTMLInputElement >( '.smi-file-input' );
+	const chosen = find( '.smi-chosen' );
+	const preview = find< HTMLImageElement >( '.smi-upload-preview' );
+	const button = find< HTMLButtonElement >( '.smi-checkout-button' );
+	const loading = find( '.smi-uploader-loading' );
+	const error = find( '.smi-error' );
+	const radios = Array.from(
+		root.querySelectorAll< HTMLInputElement >( '.smi-resolution-option input' )
+	);
+
+	const api = root.dataset.api || '/wp-json/smi/v1/';
+	const maxBytes = Number( root.dataset.maxBytes );
+	let upload: UploadResult | null = null;
+
+	const showError = ( message: string ): void => {
+		error.textContent = message;
+		error.hidden = ! message;
+	};
+
+	const showStep = ( step: 'choose' | 'loading' | 'chosen' ): void => {
+		dropzone.hidden = step !== 'choose';
+		loading.hidden = step !== 'loading';
+		chosen.hidden = step !== 'chosen';
+	};
+
+	const selected = (): string =>
+		radios.find( ( radio ) => radio.checked )?.value || '';
+
+	const updateButton = (): void => {
+		const price = upload?.prices[ selected() ];
+		button.disabled = ! price;
+		button.textContent = price
+			? `Checkout - $${ price.price.toFixed( 2 ) }`
+			: 'Checkout';
+	};
+
+	const reset = (): void => {
+		upload = null;
+		fileInput.value = '';
+		URL.revokeObjectURL( preview.src );
+		preview.removeAttribute( 'src' );
+		showStep( 'choose' );
+	};
+
+	const showPrices = ( result: UploadResult ): void => {
+		find(
+			'.smi-image-dimensions'
+		).textContent = `Your picture: ${ result.width } × ${ result.height } px`;
+
+		radios.forEach( ( radio ) => {
+			const price = result.prices[ radio.value ];
+			const option = radio.closest< HTMLElement >(
+				'.smi-resolution-option'
+			) as HTMLElement;
+			option.hidden = ! price;
+			if ( price ) {
+				( option.querySelector(
+					'.smi-resolution-output'
+				) as HTMLElement ).textContent = `${ price.width } × ${ price.height } px`;
+				( option.querySelector(
+					'.smi-resolution-price'
+				) as HTMLElement ).textContent = `$${ price.price.toFixed( 2 ) }`;
+			}
+		} );
+
+		const first = radios.find( ( radio ) => result.prices[ radio.value ] );
+		if ( first ) {
+			first.checked = true;
+		}
+		updateButton();
+	};
+
+	const handleFile = async ( file: File ): Promise< void > => {
+		showError( '' );
+
+		if ( ! FILE_TYPES.includes( file.type ) ) {
+			showError( 'Please choose a JPEG, PNG or WebP picture.' );
+			return;
+		}
+		if ( file.size > maxBytes ) {
+			showError(
+				`That file is over the ${ Math.floor(
+					maxBytes / 1024 / 1024
+				) }MB limit.`
+			);
+			return;
+		}
+
+		preview.src = URL.createObjectURL( file );
+		showStep( 'loading' );
+
+		try {
+			upload = await post< UploadResult >(
+				api + 'upload-image',
+				file,
+				file.type
+			);
+			showPrices( upload );
+			showStep( 'chosen' );
+		} catch ( err ) {
+			reset();
+			showError( ( err as Error ).message );
+		}
+	};
+
+	const checkout = async (): Promise< void > => {
+		if ( ! upload ) {
+			return;
+		}
+		showError( '' );
+		button.disabled = true;
+		button.textContent = 'Taking you to checkout…';
+
+		try {
+			const result = await post< CheckoutResult >(
+				api + 'create-checkout-upload',
+				JSON.stringify( {
+					upload_id: upload.upload_id,
+					resolution: selected(),
+					post_id: Number( root.dataset.postId ) || 0,
+				} ),
+				'application/json'
+			);
+			window.location.href = result.checkout_url;
+		} catch ( err ) {
+			updateButton();
+			showError( ( err as Error ).message );
+		}
+	};
+
+	// The whole box opens the file picker; the button inside it is for keyboards.
+	dropzone.addEventListener( 'click', ( e ) => {
+		if ( e.target !== fileInput ) {
+			fileInput.click();
+		}
+	} );
+	fileInput.addEventListener( 'change', () => {
+		if ( fileInput.files?.length ) {
+			handleFile( fileInput.files[ 0 ] );
+		}
+	} );
+	dropzone.addEventListener( 'dragover', ( e ) => {
+		e.preventDefault();
+		dropzone.classList.add( 'smi-dragover' );
+	} );
+	dropzone.addEventListener( 'dragleave', () =>
+		dropzone.classList.remove( 'smi-dragover' )
+	);
+	dropzone.addEventListener( 'drop', ( e ) => {
+		e.preventDefault();
+		dropzone.classList.remove( 'smi-dragover' );
+		if ( e.dataTransfer?.files.length ) {
+			handleFile( e.dataTransfer.files[ 0 ] );
+		}
+	} );
+	find( '.smi-remove-image' ).addEventListener( 'click', () => {
+		reset();
+		showError( '' );
+	} );
+	radios.forEach( ( radio ) =>
+		radio.addEventListener( 'change', updateButton )
+	);
+	button.addEventListener( 'click', checkout );
+
+	// Coming back from Stripe with the back button restores the page as it was left.
+	window.addEventListener( 'pageshow', ( e ) => {
+		if ( e.persisted ) {
+			updateButton();
+		}
+	} );
 }
 
-( function(): void {
-    'use strict';
-
-    // Find all uploader instances on the page
-    const uploaders = document.querySelectorAll< HTMLElement >( '.smi-image-uploader' );
-
-    uploaders.forEach( function( uploader: HTMLElement ): void {
-        initUploader( uploader );
-    } );
-
-    function initUploader( container: HTMLElement ): void {
-        // Elements
-        const dropzone = container.querySelector< HTMLElement >( '#smi-dropzone' );
-        const fileInput = container.querySelector< HTMLInputElement >( '#smi-file-input' );
-        const browseButton = container.querySelector< HTMLButtonElement >( '#smi-browse-button' );
-        const uploadZone = container.querySelector< HTMLElement >( '#smi-upload-zone' );
-        const previewZone = container.querySelector< HTMLElement >( '#smi-preview-zone' );
-        const previewImage = container.querySelector< HTMLImageElement >( '#smi-preview-image' );
-        const removeButton = container.querySelector< HTMLButtonElement >( '#smi-remove-image' );
-        const dimensionsEl = container.querySelector< HTMLElement >( '#smi-image-dimensions' );
-        const resolutionPicker = container.querySelector< HTMLElement >( '#smi-resolution-picker' );
-        const emailSection = container.querySelector< HTMLElement >( '#smi-email-section' );
-        const emailInput = container.querySelector< HTMLInputElement >( '#smi-email-input' );
-        const checkoutSection = container.querySelector< HTMLElement >( '#smi-checkout-section' );
-        const checkoutButton = container.querySelector< HTMLButtonElement >( '#smi-checkout-button' );
-        const loadingEl = container.querySelector< HTMLElement >( '#smi-loading' );
-        const loadingText = container.querySelector< HTMLElement >( '#smi-loading-text' );
-        const errorEl = container.querySelector< HTMLElement >( '#smi-error' );
-        const errorText = container.querySelector< HTMLElement >( '#smi-error-text' );
-
-        if ( ! dropzone || ! fileInput || ! browseButton || ! uploadZone || ! previewZone || 
-             ! previewImage || ! removeButton || ! checkoutButton || ! loadingEl || ! errorEl ) {
-            return;
-        }
-
-        // State
-        let uploadId: string | null = null;
-        let pricing: Pricing | null = null;
-        const maxFileSize = parseInt( container.dataset.maxFileSize || '10', 10 ) * 1024 * 1024;
-
-        // Event Listeners
-        browseButton.addEventListener( 'click', function(): void {
-            fileInput.click();
-        } );
-
-        fileInput.addEventListener( 'change', function( e: Event ): void {
-            const target = e.target as HTMLInputElement;
-            if ( target.files && target.files.length > 0 ) {
-                handleFile( target.files[ 0 ] );
-            }
-        } );
-
-        // Drag and drop
-        dropzone.addEventListener( 'dragover', function( e: DragEvent ): void {
-            e.preventDefault();
-            dropzone.classList.add( 'smi-dragover' );
-        } );
-
-        dropzone.addEventListener( 'dragleave', function( e: DragEvent ): void {
-            e.preventDefault();
-            dropzone.classList.remove( 'smi-dragover' );
-        } );
-
-        dropzone.addEventListener( 'drop', function( e: DragEvent ): void {
-            e.preventDefault();
-            dropzone.classList.remove( 'smi-dragover' );
-            if ( e.dataTransfer && e.dataTransfer.files.length > 0 ) {
-                handleFile( e.dataTransfer.files[ 0 ] );
-            }
-        } );
-
-        removeButton.addEventListener( 'click', resetUploader );
-
-        checkoutButton.addEventListener( 'click', handleCheckout );
-
-        // Resolution change
-        container.querySelectorAll< HTMLInputElement >( 'input[name="smi-resolution"]' ).forEach( function( radio ): void {
-            radio.addEventListener( 'change', updateSelectedPrice );
-        } );
-
-        function handleFile( file: File ): void {
-            // Validate file type
-            const validTypes = [ 'image/jpeg', 'image/png', 'image/webp' ];
-            if ( ! validTypes.includes( file.type ) ) {
-                showError( 'Please upload a JPEG, PNG, or WebP image.' );
-                return;
-            }
-
-            // Validate file size
-            if ( file.size > maxFileSize ) {
-                showError( 'File size exceeds ' + ( maxFileSize / 1024 / 1024 ) + 'MB limit.' );
-                return;
-            }
-
-            // Show preview immediately
-            const reader = new FileReader();
-            reader.onload = function( e: ProgressEvent< FileReader > ): void {
-                if ( e.target && e.target.result ) {
-                    previewImage.src = e.target.result as string;
-                }
-            };
-            reader.readAsDataURL( file );
-
-            // Upload to server
-            uploadFile( file );
-        }
-
-        function uploadFile( file: File ): void {
-            showLoading( 'Uploading...' );
-            hideError();
-
-            const formData = new FormData();
-            formData.append( 'image', file );
-
-            fetch( '/wp-json/smi/v1/upload-image', {
-                method: 'POST',
-                body: formData,
-            } )
-            .then( function( response: Response ): Promise< UploadResponse > {
-                return response.json();
-            } )
-            .then( function( data: UploadResponse ): void {
-                hideLoading();
-
-                if ( data.success && data.upload_id && data.image_info ) {
-                    uploadId = data.upload_id;
-                    pricing = data.pricing || null;
-                    showPreview( data.image_info );
-                } else {
-                    showError( data.message || 'Upload failed. Please try again.' );
-                    resetUploader();
-                }
-            } )
-            .catch( function(): void {
-                hideLoading();
-                showError( 'Upload failed. Please try again.' );
-                resetUploader();
-            } );
-        }
-
-        function showPreview( imageInfo: ImageInfo ): void {
-            uploadZone!.style.display = 'none';
-            previewZone!.style.display = 'block';
-            
-            if ( dimensionsEl ) {
-                dimensionsEl.textContent = imageInfo.width + ' × ' + imageInfo.height + ' px';
-            }
-
-            // Update pricing display
-            if ( pricing ) {
-                updatePricingDisplay();
-            }
-
-            if ( resolutionPicker ) resolutionPicker.style.display = 'block';
-            if ( emailSection ) emailSection.style.display = 'block';
-            if ( checkoutSection ) checkoutSection.style.display = 'block';
-        }
-
-        function updatePricingDisplay(): void {
-            const output4x = container.querySelector< HTMLElement >( '#smi-output-4x' );
-            const output8x = container.querySelector< HTMLElement >( '#smi-output-8x' );
-            const price4x = container.querySelector< HTMLElement >( '#smi-price-4x' );
-            const price8x = container.querySelector< HTMLElement >( '#smi-price-8x' );
-
-            if ( pricing?.[ '4x' ] && output4x && price4x ) {
-                output4x.textContent = pricing[ '4x' ].output_width + ' × ' + pricing[ '4x' ].output_height + ' px';
-                price4x.textContent = '$' + pricing[ '4x' ].price.toFixed( 2 );
-            }
-
-            if ( pricing?.[ '8x' ] && output8x && price8x ) {
-                output8x.textContent = pricing[ '8x' ].output_width + ' × ' + pricing[ '8x' ].output_height + ' px';
-                price8x.textContent = '$' + pricing[ '8x' ].price.toFixed( 2 );
-            }
-        }
-
-        function updateSelectedPrice(): void {
-            const selectedInput = container.querySelector< HTMLInputElement >( 'input[name="smi-resolution"]:checked' );
-            const selected = selectedInput?.value || '4x';
-            const price = pricing?.[ selected ]?.price ?? 0;
-            checkoutButton!.textContent = 'Checkout - $' + price.toFixed( 2 );
-        }
-
-        function handleCheckout(): void {
-            if ( ! uploadId ) {
-                showError( 'Please upload an image first.' );
-                return;
-            }
-
-            const resolutionInput = container.querySelector< HTMLInputElement >( 'input[name="smi-resolution"]:checked' );
-            const resolution = resolutionInput?.value || '4x';
-            const email = emailInput?.value.trim() || '';
-
-            showLoading( 'Creating checkout...' );
-            hideError();
-
-            const body: { upload_id: string; resolution: string; email?: string } = {
-                upload_id: uploadId,
-                resolution: resolution,
-            };
-
-            if ( email ) {
-                body.email = email;
-            }
-
-            fetch( '/wp-json/smi/v1/create-checkout-upload', {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                },
-                body: JSON.stringify( body ),
-            } )
-            .then( function( response: Response ): Promise< CheckoutResponse > {
-                return response.json();
-            } )
-            .then( function( data: CheckoutResponse ): void {
-                hideLoading();
-
-                if ( data.success && data.checkout_url ) {
-                    // Redirect to Stripe
-                    window.location.href = data.checkout_url;
-                } else {
-                    showError( data.message || 'Checkout failed. Please try again.' );
-                }
-            } )
-            .catch( function(): void {
-                hideLoading();
-                showError( 'Checkout failed. Please try again.' );
-            } );
-        }
-
-        function resetUploader(): void {
-            uploadId = null;
-            pricing = null;
-            fileInput!.value = '';
-            previewImage!.src = '';
-            if ( emailInput ) emailInput.value = '';
-
-            uploadZone!.style.display = 'block';
-            previewZone!.style.display = 'none';
-            if ( resolutionPicker ) resolutionPicker.style.display = 'none';
-            if ( emailSection ) emailSection.style.display = 'none';
-            if ( checkoutSection ) checkoutSection.style.display = 'none';
-
-            // Reset to 4x
-            const defaultRadio = container.querySelector< HTMLInputElement >( 'input[name="smi-resolution"][value="4x"]' );
-            if ( defaultRadio ) defaultRadio.checked = true;
-            checkoutButton!.textContent = 'Proceed to Checkout';
-
-            hideError();
-            hideLoading();
-        }
-
-        function showLoading( text: string ): void {
-            if ( loadingText ) loadingText.textContent = text;
-            loadingEl!.style.display = 'flex';
-        }
-
-        function hideLoading(): void {
-            loadingEl!.style.display = 'none';
-        }
-
-        function showError( message: string ): void {
-            if ( errorText ) errorText.textContent = message;
-            errorEl!.style.display = 'block';
-        }
-
-        function hideError(): void {
-            errorEl!.style.display = 'none';
-        }
-
-        // Initialize button text
-        updateSelectedPrice();
-    }
-} )();
+document
+	.querySelectorAll< HTMLElement >( '.smi-image-uploader' )
+	.forEach( initUploader );
