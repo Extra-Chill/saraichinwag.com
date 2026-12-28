@@ -99,6 +99,56 @@ class PaymentServiceTest extends \WP_UnitTestCase {
 
 	/**
 	 * @test
+	 * Regression: the modal labels email as optional, but a null email was a
+	 * TypeError, so every shopper who left it blank got an error instead of Stripe.
+	 */
+	public function test_creates_session_without_email(): void {
+		StripeClient::$mock_response = array(
+			'id'           => 'cs_test_noemail',
+			'url'          => 'https://checkout.stripe.com/test',
+			'amount_total' => 130,
+		);
+
+		$result = $this->payment_service->create_checkout_session(
+			array( 'width' => 1000, 'height' => 800 ),
+			'4x',
+			null,
+			'job-no-email'
+		);
+
+		$this->assertIsArray( $result );
+		$this->assertArrayNotHasKey( 'customer_email', StripeClient::$last_params );
+	}
+
+	/**
+	 * @test
+	 * The return URL must carry the parameters src/checkout/index.ts reads, and
+	 * must survive a page URL that already has a query string.
+	 */
+	public function test_return_url_resumes_the_job(): void {
+		StripeClient::$mock_response = array(
+			'id'           => 'cs_test_return',
+			'url'          => 'https://checkout.stripe.com/test',
+			'amount_total' => 130,
+		);
+		$_SERVER['HTTP_REFERER']     = home_url( '/some-post/?utm_source=pinterest' );
+
+		$this->payment_service->create_checkout_session(
+			array( 'width' => 1000, 'height' => 800 ),
+			'4x',
+			null,
+			'job-return'
+		);
+		unset( $_SERVER['HTTP_REFERER'] );
+
+		wp_parse_str( (string) wp_parse_url( StripeClient::$last_params['success_url'], PHP_URL_QUERY ), $query );
+		$this->assertSame( 'pinterest', $query['utm_source'] );
+		$this->assertSame( 'job-return', $query['smi_job_id'] );
+		$this->assertSame( 'success', $query['smi_status'] );
+	}
+
+	/**
+	 * @test
 	 */
 	public function test_propagates_wp_error_from_stripe_client(): void {
 		StripeClient::$mock_response = new \WP_Error( 'stripe_error', 'Card declined' );

@@ -69,11 +69,7 @@ if ( ! defined( 'ABSPATH' ) ) {
                         </div>
                     </div>
                     
-                    <div class="smi-email-field">
-                        <label for="smi-email">Email for download link:</label>
-                        <input type="email" id="smi-email" name="email" placeholder="your@email.com" />
-                        <p class="description">(Optional) Pre-fill your email, or provide it during Stripe checkout</p>
-                    </div>
+                    <p class="smi-delivery-note"><?php esc_html_e( 'We email your download link to the address you enter at checkout.', 'sell-my-images' ); ?></p>
                     
                 </div>
             </div>

@@ -258,6 +258,11 @@ const Modal = {
 			}
 		} );
 
+		// Pressing Back from Stripe can restore this page with the button still disabled.
+		window.addEventListener( 'pageshow', ( e: PageTransitionEvent ) => {
+			if ( e.persisted ) this.resetProcessButton();
+		} );
+
 		this.handleReturnFromStripe();
 	},
 
@@ -387,8 +392,6 @@ const Modal = {
 			return;
 		}
 
-		const email = ( this.el!.querySelector< HTMLInputElement >( '#smi-email' )?.value || '' ).trim();
-
 		// Track purchase start event before initiating payment.
 		trackGA4Event( 'smi_purchase_start', {
 			post_id: this.currentImage.postId,
@@ -402,7 +405,7 @@ const Modal = {
 		const btn = this.el!.querySelector< HTMLButtonElement >( '.smi-process-btn' );
 		if ( btn ) {
 			btn.disabled = true;
-			btn.textContent = 'Creating checkout…';
+			btn.textContent = 'Opening secure checkout…';
 		}
 
 		try {
@@ -410,11 +413,10 @@ const Modal = {
 				attachment_id: this.currentImage.attachmentId,
 				post_id: this.currentImage.postId,
 				resolution: selected.value,
-				email: email || undefined,
 			} );
 
 			if ( result.checkout_url ) {
-				this.showCheckoutRedirect( result );
+				window.location.href = result.checkout_url;
 			} else {
 				this.showError( 'No checkout URL returned. Please try again.' );
 			}
@@ -423,25 +425,6 @@ const Modal = {
 		} finally {
 			this.processing = false;
 		}
-	},
-
-	showCheckoutRedirect( data: CheckoutResult ): void {
-		const main = this.el!.querySelector( '.smi-modal-main' ) as HTMLElement | null;
-		if ( ! main ) return;
-
-		let html = '<div class="smi-checkout-redirect smi-status-container">';
-		html += '<div class="smi-spinner"></div>';
-		html += '<p>Redirecting to payment…</p>';
-		html += `<p>Amount: <strong>$${ parseFloat( String( data.amount ) ).toFixed( 2 ) }</strong></p>`;
-		html += `<a href="${ escHtml( data.checkout_url ) }" class="smi-btn smi-btn-primary smi-checkout-link">Continue to Payment</a>`;
-		html += '<p class="smi-redirect-note">If you are not redirected automatically, click the button above.</p>';
-		html += '</div>';
-
-		main.innerHTML = html;
-
-		setTimeout( () => {
-			window.location.href = data.checkout_url;
-		}, 1500 );
 	},
 
 	resetProcessButton(): void {

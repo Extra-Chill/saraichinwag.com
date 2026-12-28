@@ -77,9 +77,16 @@ figure.wp-block-image:hover .smi-get-button {
     opacity: 0.9;
 }
 
-/* Mobile and touch device support */
-@media (max-width: 768px) {
-    /* Always show buttons on mobile (no hover) */
+/* Keyboard users: show the button when it has focus */
+.smi-get-button:focus-visible {
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+/* Small screens and any touch device (large tablets included) */
+@media (max-width: 768px), (hover: none) {
+    /* Always show buttons where there is no hover */
     .smi-get-button {
         opacity: 1;
         transform: translateY(0);
@@ -395,44 +402,11 @@ figure.wp-block-image:hover .smi-get-button {
     background: rgba(0, 0, 0, 0.02);
 }
 
-/* Email Field */
-.smi-email-field {
-    margin-top: 20px;
-    padding-top: 20px;
-    border-top: 1px solid currentColor;
-    border-top-color: rgba(0, 0, 0, 0.1);
-}
-
-.smi-email-field label {
-    display: block;
-    font-weight: 600;
-    color: #1d2327;
-    margin-bottom: 8px;
-}
-
-.smi-email-field input[type="email"] {
-    width: 100%;
-    padding: 12px;
-    border: 2px solid rgba(0, 0, 0, 0.15);
-    border-radius: 6px;
-    font-size: 14px;
-    transition: border-color 0.2s ease;
-    background: white;
-    color: #1d2327;
-    font-family: inherit;
-}
-
-.smi-email-field input[type="email"]:focus {
-    outline: none;
-    border-color: var(--wp--preset--color--primary, #2271b1);
-    box-shadow: 0 0 0 1px var(--wp--preset--color--primary, #2271b1);
-}
-
-.smi-email-field .description {
+/* Delivery note */
+.smi-delivery-note {
+    margin: 16px 0 0 0;
     font-size: 13px;
     color: #666;
-    margin: 8px 0 0 0;
-    font-style: italic;
 }
 
 
@@ -581,6 +555,13 @@ figure.wp-block-image:hover .smi-get-button {
     .smi-process-btn {
         width: 100%;
         justify-content: center;
+    }
+
+    /* Keep checkout on screen while the options scroll */
+    .smi-modal-footer {
+        position: sticky;
+        bottom: 0;
+        background: #fff;
     }
     
     /* Overlay buttons are smaller on mobile */

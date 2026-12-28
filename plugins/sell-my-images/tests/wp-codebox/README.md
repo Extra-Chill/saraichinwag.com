@@ -1,0 +1,19 @@
+# Checkout flow browser test
+
+A [WP Codebox](https://github.com/Automattic/wp-codebox) recipe that buys an image
+the way a phone visitor does: open the modal, check out **without typing an email**,
+pay on a fake Stripe page, and land back on the post with a download link.
+
+`checkout-flow-seed.php` replaces Stripe and the upscaler with fakes, so no real
+session, charge or upscale is ever created.
+
+The plugin must be built first (`npm run build`) and have its Composer `vendor/`.
+
+```bash
+cd tests/wp-codebox
+wp-codebox recipe-run --recipe ./checkout-flow.json --json
+```
+
+It guards three bugs found in December 2026: a blank email crashed checkout, the
+return URL used parameters the modal never read, and the checkout button sat below
+the fold on phones.

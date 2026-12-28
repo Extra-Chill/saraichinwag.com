@@ -1,0 +1,84 @@
+<?php
+/**
+ * Seed for the checkout-flow browser test: one post with one image, and a fake
+ * Stripe so no real session or charge is ever created.
+ *
+ * @package SellMyImages\Tests
+ */
+
+require_once ABSPATH . 'wp-admin/includes/plugin.php';
+require_once ABSPATH . 'wp-admin/includes/image.php';
+
+wp_mkdir_p( WPMU_PLUGIN_DIR );
+file_put_contents(
+	WPMU_PLUGIN_DIR . '/fake-stripe.php',
+	<<<'PHP'
+<?php
+namespace StripeIntegration {
+	class StripeClient {
+		public static function validate_configuration() { return true; }
+		public static function create_checkout_session( array $params ) {
+			update_option( 'fake_stripe_session', $params );
+			return array( 'id' => 'cs_test_fake', 'url' => home_url( '/?fake_stripe=checkout' ), 'amount_total' => $params['line_items'][0]['price_data']['unit_amount'] );
+		}
+	}
+}
+namespace {
+	// The upscaler accepts every job instantly.
+	add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
+		return false === strpos( $url, 'upsampler.com' ) ? $pre : array( 'headers' => array(), 'body' => '{"id":"up_1"}', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
+	}, 10, 3 );
+	add_action( 'init', function () {
+		$step = $_GET['fake_stripe'] ?? '';
+		$params = get_option( 'fake_stripe_session' );
+		if ( 'checkout' === $step ) {
+			echo '<h1 id="fake-stripe">Fake Stripe</h1><a id="pay" href="/?fake_stripe=pay">Pay</a> <a id="cancel" href="' . esc_url( $params['cancel_url'] ) . '">Cancel</a>';
+			exit;
+		}
+		if ( 'pay' === $step ) {
+			$job_id = $params['metadata']['job_id'];
+			do_action( 'stripe_integration_webhook_checkout_session_completed', array( 'id' => 'cs_test_fake', 'metadata' => $params['metadata'], 'payment_intent' => 'pi_fake', 'amount_total' => 130, 'customer_details' => array( 'email' => 'buyer@example.com' ) ), null );
+			$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->prefix . 'smi_jobs', array( 'status' => 'completed', 'download_token' => 'faketoken' ), array( 'job_id' => $job_id ) );
+			update_option( 'fake_job', (array) \SellMyImages\Managers\JobManager::get_job( $job_id ) );
+			wp_redirect( $params['success_url'] );
+			exit;
+		}
+		if ( 'job' === $step ) {
+			$job = get_option( 'fake_job' );
+			wp_send_json( array( 'email' => $job['email'], 'payment_status' => $job['payment_status'] ) );
+		}
+	}, 99 );
+}
+PHP
+);
+
+// Sell My Images declares stripe-integration as required; the fake client above replaces it.
+wp_mkdir_p( WP_PLUGIN_DIR . '/stripe-integration' );
+file_put_contents( WP_PLUGIN_DIR . '/stripe-integration/stripe-integration.php', "<?php\n/* Plugin Name: Stripe Integration (fake) */\n" );
+wp_cache_delete( 'plugins', 'plugins' );
+activate_plugin( 'stripe-integration/stripe-integration.php' );
+
+$result = activate_plugin( 'sell-my-images/sell-my-images.php' );
+if ( is_wp_error( $result ) ) {
+	throw new Exception( $result->get_error_message() );
+}
+update_option( 'smi_upsampler_api_key', 'fake' );
+
+$upload = wp_upload_dir();
+$file   = $upload['path'] . '/disco.jpg';
+$image  = imagecreatetruecolor( 896, 1280 );
+imagefill( $image, 0, 0, imagecolorallocate( $image, 90, 60, 140 ) );
+imagejpeg( $image, $file );
+$attachment_id = wp_insert_attachment( array( 'post_mime_type' => 'image/jpeg', 'post_title' => 'Disco', 'post_status' => 'inherit' ), $file );
+wp_update_attachment_metadata( $attachment_id, wp_generate_attachment_metadata( $attachment_id, $file ) );
+$url = wp_get_attachment_url( $attachment_id );
+
+wp_insert_post(
+	array(
+		'import_id'    => 4321,
+		'post_title'   => 'Disco balls',
+		'post_status'  => 'publish',
+		'post_content' => '<!-- wp:image {"id":' . $attachment_id . '} --><figure class="wp-block-image"><img src="' . $url . '" class="wp-image-' . $attachment_id . '" width="896" height="1280"/></figure><!-- /wp:image -->',
+	)
+);
+echo 'seeded';
