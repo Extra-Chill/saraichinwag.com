@@ -67,6 +67,7 @@ if ( is_wp_error( $result ) ) {
 	throw new Exception( $result->get_error_message() );
 }
 update_option( 'smi_upsampler_api_key', 'fake' );
+update_option( 'smi_markup_percentage', '550' );
 
 $upload = wp_upload_dir();
 $file   = $upload['path'] . '/disco.jpg';

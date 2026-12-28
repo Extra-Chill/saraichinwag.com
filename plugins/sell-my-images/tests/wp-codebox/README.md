@@ -1,7 +1,8 @@
 # Checkout flow browser test
 
 A [WP Codebox](https://github.com/Automattic/wp-codebox) recipe that buys an image
-the way a phone visitor does: open the modal, check out **without typing an email**,
+the way a phone visitor does: see the price on the button, open the modal at that
+same price, check out **without typing an email**,
 pay on a fake Stripe page, and land back on the post with a download link.
 
 `checkout-flow-seed.php` replaces Stripe and the upscaler with fakes, so no real

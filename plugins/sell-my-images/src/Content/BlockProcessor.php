@@ -11,6 +11,7 @@
 
 namespace SellMyImages\Content;
 
+use SellMyImages\Api\CostCalculator;
 use SellMyImages\Config\Constants;
 
 // Prevent direct access
@@ -157,6 +158,57 @@ class BlockProcessor {
         return self::generate_external_button_html( $image_data['attachment_id'], get_the_ID() );
     }
     
+	/**
+	 * Get the buy button label for an image, including its lowest price.
+	 *
+	 * Without a price the button reads like a free download.
+	 *
+	 * @param int $attachment_id Attachment ID, or 0 for the label alone.
+	 * @return string Button label.
+	 */
+	public static function get_button_text( int $attachment_id = 0 ): string {
+		$label = (string) apply_filters( 'smi_button_text', get_option( 'smi_button_text', __( 'Download Hi-Res', 'sell-my-images' ) ) );
+		$meta  = $attachment_id ? wp_get_attachment_metadata( $attachment_id ) : false;
+
+		if ( empty( $meta['width'] ) || empty( $meta['height'] ) ) {
+			return $label;
+		}
+
+		$prices = array();
+		foreach ( Constants::VALID_RESOLUTIONS as $resolution ) {
+			$prices[] = (float) CostCalculator::calculate_cost_detailed( $meta, $resolution )['customer_price'];
+		}
+		$prices = array_filter( $prices );
+
+		if ( ! $prices ) {
+			return $label;
+		}
+
+		/* translators: 1: button label, 2: lowest price, such as $1.30 */
+		return sprintf( __( '%1$s from %2$s', 'sell-my-images' ), $label, '$' . number_format( min( $prices ), 2 ) );
+	}
+
+	/**
+	 * Get the button label for every image in a post, keyed by attachment ID.
+	 *
+	 * @param int $post_id Post ID.
+	 * @return array<int, string> Labels.
+	 */
+	public static function get_post_button_texts( int $post_id ): array {
+		$texts = array();
+		$post  = get_post( $post_id );
+
+		if ( $post && preg_match_all( '/wp-image-(\d+)/', $post->post_content, $matches ) ) {
+			$ids = array_unique( array_map( 'intval', $matches[1] ) );
+			_prime_post_caches( $ids, false, true );
+			foreach ( $ids as $attachment_id ) {
+				$texts[ $attachment_id ] = self::get_button_text( $attachment_id );
+			}
+		}
+
+		return $texts;
+	}
+
     /**
      * Generate button HTML for external integrations
      * 
@@ -194,7 +246,7 @@ class BlockProcessor {
             return '';
         }
         
-        $button_text = apply_filters( 'smi_button_text', get_option( 'smi_button_text', __( 'Download Hi-Res', 'sell-my-images' ) ) );
+		$button_text = self::get_button_text( $attachment_id );
         
         $button_html = sprintf(
             '<button class="smi-get-button" data-post-id="%d" data-attachment-id="%d" data-src="%s" data-width="%d" data-height="%d">
