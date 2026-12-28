@@ -14,6 +14,8 @@ cd tests/wp-codebox
 wp-codebox recipe-run --recipe ./checkout-flow.json --json
 ```
 
-It guards three bugs found in December 2026: a blank email crashed checkout, the
-return URL used parameters the modal never read, and the checkout button sat below
-the fold on phones.
+The post's picture is a lazy-load placeholder, so the modal has to find the real one.
+
+It guards four bugs found in December 2026: a blank email crashed checkout, the
+return URL used parameters the modal never read, the checkout button sat below the
+fold on phones, and the preview was blank when the picture had not lazy-loaded.

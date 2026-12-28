@@ -28,6 +28,10 @@ namespace {
 	add_filter( 'pre_http_request', function ( $pre, $args, $url ) {
 		return false === strpos( $url, 'upsampler.com' ) ? $pre : array( 'headers' => array(), 'body' => '{"id":"up_1"}', 'response' => array( 'code' => 200, 'message' => 'OK' ), 'cookies' => array(), 'filename' => null );
 	}, 10, 3 );
+	// A lazy loader that has not swapped in the real picture yet.
+	add_filter( 'the_content', function ( $html ) {
+		return preg_replace( '/(<img[^>]*?) src="[^"]+"/', '$1 src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0naHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmcnIHZpZXdCb3g9JzAgMCA4OTYgMTI4MCc+PC9zdmc+"', preg_replace( '/ srcset="[^"]*"/', '', $html ) );
+	}, 999 );
 	add_action( 'init', function () {
 		$step = $_GET['fake_stripe'] ?? '';
 		$params = get_option( 'fake_stripe_session' );
