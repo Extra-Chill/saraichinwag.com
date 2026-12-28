@@ -21,3 +21,4 @@ define( 'SARAI_SITE_URL', plugin_dir_url( __FILE__ ) );
 require_once SARAI_SITE_PATH . 'inc/ad-blocker.php';
 require_once SARAI_SITE_PATH . 'inc/upload-cta.php';
 require_once SARAI_SITE_PATH . 'inc/datamachine-filters.php';
+require_once SARAI_SITE_PATH . 'inc/deploy-cache.php';

@@ -132,6 +132,12 @@ jobs:
           ssh-key: ${{ secrets.SARAI_DEPLOY_SSH_KEY }}
           ssh-known-hosts: ${{ secrets.SARAI_DEPLOY_KNOWN_HOSTS }}
 
+      # Also after a failed deploy: some components may have been installed.
+      - name: Purge site cache
+        if: ${{ !cancelled() && steps.plan.outputs.dry_run == 'false' && steps.plan.outputs.deploy_count != '0' }}
+        shell: bash
+        run: bash deploy/purge-cache.sh
+
       - name: Save build cache
         if: always()
         uses: actions/cache/save@v4
