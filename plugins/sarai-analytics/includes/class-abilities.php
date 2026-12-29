@@ -316,37 +316,6 @@ class Sarai_Analytics_Abilities {
 		);
 
 		wp_register_ability(
-			'sarai-analytics/get-spawn-metrics',
-			array(
-				'label'               => __( 'Get Spawn Metrics', 'sarai-analytics' ),
-				'description'         => __( 'Returns Spawn service metrics.', 'sarai-analytics' ),
-				'category'            => 'site',
-				'execute_callback'    => array( $this, 'get_spawn_metrics' ),
-				'permission_callback' => array( $this, 'can_manage_options' ),
-				'input_schema'        => array(
-					'type'       => 'object',
-					'properties' => array(
-						'days' => array(
-							'type'        => 'integer',
-							'description' => __( 'Number of days to look back.', 'sarai-analytics' ),
-							'default'     => 30,
-						),
-					),
-				),
-				'output_schema'       => array(
-					'type'       => 'object',
-					'properties' => array(
-						'signups'           => array( 'type' => 'integer' ),
-						'failed'            => array( 'type' => 'integer' ),
-						'success_rate'      => array( 'type' => 'number' ),
-						'credits_purchased' => array( 'type' => 'number' ),
-						'domains_renewed'   => array( 'type' => 'integer' ),
-					),
-				),
-			)
-		);
-
-		wp_register_ability(
 			'sarai-analytics/track-event',
 			array(
 				'label'               => __( 'Track Event', 'sarai-analytics' ),
@@ -520,21 +489,6 @@ class Sarai_Analytics_Abilities {
 		}
 
 		return $this->database->get_smi_funnel( $days );
-	}
-
-	/**
-	 * Get Spawn metrics.
-	 *
-	 * @param array $input Input parameters.
-	 * @return array Spawn metrics.
-	 */
-	public function get_spawn_metrics( $input ) {
-		$days = isset( $input['days'] ) ? absint( $input['days'] ) : 30;
-		if ( $days < 1 ) {
-			$days = 30;
-		}
-
-		return $this->database->get_spawn_metrics( $days );
 	}
 
 	/**

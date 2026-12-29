@@ -105,9 +105,6 @@ function sarai_analytics_default_events() {
 		'nav_click',
 		'smi_payment',
 		'smi_job_status',
-		'spawn_credits',
-		'spawn_provisioning',
-		'spawn_domain',
 	);
 }
 
