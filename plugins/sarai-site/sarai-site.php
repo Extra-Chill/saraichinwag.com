@@ -2,7 +2,7 @@
 /**
  * Plugin Name: Sarai Site
  * Description: saraichinwag.com site behavior: Mediavine ad blocklist, upscale CTAs and Data Machine title patterns.
- * Version: 1.0.1
+ * Version: 1.0.2
  * Author: Sarai Chinwag
  * Requires PHP: 7.4
  * Text Domain: sarai-site
@@ -14,7 +14,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-define( 'SARAI_SITE_VERSION', '1.0.1' );
+define( 'SARAI_SITE_VERSION', '1.0.2' );
 define( 'SARAI_SITE_PATH', plugin_dir_path( __FILE__ ) );
 define( 'SARAI_SITE_URL', plugin_dir_url( __FILE__ ) );
 

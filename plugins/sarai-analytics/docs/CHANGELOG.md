@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.2.1] - 2026-12-29
+
+### Fixed
+- remove Spawn events and metrics
+
 ## [1.0.1] - 2026-02-01
 
 ### Changed

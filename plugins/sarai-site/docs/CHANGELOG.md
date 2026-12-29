@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.2] - 2026-12-29
+
+### Fixed
+- remove Spawn template check from ad blocklist
+
 ## [1.0.1] - 2026-12-28
 
 ### Fixed

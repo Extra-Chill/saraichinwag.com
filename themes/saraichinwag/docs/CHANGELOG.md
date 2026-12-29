@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.5.4] - 2026-12-29
+
+### Fixed
+- remove Spawn button default and page styles
+
 ## [2.5.3] - 2026-12-27
 
 ### Fixed
