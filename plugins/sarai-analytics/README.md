@@ -66,7 +66,7 @@ do_action( 'sarai_analytics_track', 'event_type', array( 'key' => 'value' ), 'ht
 
 ### Default Event Types
 
-`random_click`, `image_mode`, `smi_click`, `search`, `page_view`, `nav_click`, `smi_payment`, `smi_job_status`, `spawn_credits`, `spawn_provisioning`, `spawn_domain`
+`random_click`, `image_mode`, `smi_click`, `search`, `page_view`, `nav_click`, `smi_payment`, `smi_job_status`
 
 ### Admin Dashboard
 
@@ -77,7 +77,6 @@ do_action( 'sarai_analytics_track', 'event_type', array( 'key' => 'value' ), 'ht
 The plugin automatically listens to hooks from other plugins:
 
 - **Sell My Images:** `smi_payment_completed`, `smi_job_status_changed`
-- **Spawn:** `spawn_credits_purchased`, `spawn_provisioning_complete`, `spawn_provisioning_failed`, `spawn_domain_renewed`, `spawn_auto_refill_success`
 
 ### Abilities API
 
