@@ -1,6 +1,6 @@
 <?php
 /**
- * Mediavine Journey ad blocklist for Spawn template pages and the upscale page.
+ * Mediavine Journey ad blocklist for the upscale page.
  *
  * Mediavine reads the blocklist div only from the content area, so it is printed
  * on the theme's sarai_chinwag_before_page_content hook.
@@ -15,11 +15,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 function sarai_site_should_block_ads() {
 	if ( ! is_page() ) {
 		return false;
-	}
-
-	$template = get_page_template_slug();
-	if ( 'spawn-app' === $template || 'template-spawn.php' === $template ) {
-		return true;
 	}
 
 	$blocked_slugs = array( 'upscale' );

@@ -4,7 +4,7 @@ saraichinwag.com's site-specific behavior, previously three mu-plugins (`sarai-a
 
 | File | What it does |
 |---|---|
-| `inc/ad-blocker.php` | Prints Mediavine's blocklist div on Spawn template pages and `/upscale/` (theme hook `sarai_chinwag_before_page_content`) |
+| `inc/ad-blocker.php` | Prints Mediavine's blocklist div on `/upscale/` (theme hook `sarai_chinwag_before_page_content`) |
 | `inc/upload-cta.php` | "Upscale Your Images" sidebar widget and inline link after gallery badges |
 | `inc/datamachine-filters.php` | Site title patterns for Data Machine's `datamachine_title_strip_patterns` |
 | `inc/deploy-cache.php` | `POST /wp-json/sarai-site/v1/deployed`: purges Breeze when the installed code changed. Called by both deploy workflows through `deploy/purge-cache.sh` |
