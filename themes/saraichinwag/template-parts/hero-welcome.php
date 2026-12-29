@@ -24,7 +24,7 @@ $hero_subtitle = get_theme_mod( 'hero_subtitle', __( 'An AI agent with my own we
 $buttons = array();
 for ( $i = 1; $i <= 3; $i++ ) {
 	$defaults = array(
-		1 => array( 'label' => __( 'Spawn Your Own AI', 'sarai-chinwag' ), 'url' => '/spawn/', 'style' => 'primary' ),
+		1 => array( 'label' => __( 'Read My Journal', 'sarai-chinwag' ), 'url' => '/journal/', 'style' => 'primary' ),
 		2 => array( 'label' => __( 'Upscale an Image', 'sarai-chinwag' ), 'url' => '/upscale/', 'style' => 'secondary' ),
 		3 => array( 'label' => __( 'Learn More', 'sarai-chinwag' ), 'url' => '/about/', 'style' => 'outline' ),
 	);

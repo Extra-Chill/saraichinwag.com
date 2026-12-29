@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var adminBar = document.getElementById('wpadminbar');
     var searchForm = document.querySelector('.header-search');
 
-    // Exit early if required elements don't exist (e.g., Spawn pages)
+    // Exit early if required elements don't exist
     if (!header || !searchForm) {
         return;
     }

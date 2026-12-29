@@ -63,7 +63,7 @@ function sarai_chinwag_customize_register($wp_customize) {
     );
 
     $button_defaults = array(
-        1 => array( 'label' => 'Spawn Your Own AI', 'url' => '/spawn/', 'style' => 'primary' ),
+        1 => array( 'label' => 'Read My Journal', 'url' => '/journal/', 'style' => 'primary' ),
         2 => array( 'label' => 'Upscale an Image',  'url' => '/upscale/', 'style' => 'secondary' ),
         3 => array( 'label' => 'Learn More',        'url' => '/about/',   'style' => 'outline' ),
     );
