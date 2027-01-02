@@ -165,3 +165,14 @@ jobs:
           path: ${{ runner.temp }}/homeboy-output
           if-no-files-found: warn
           retention-days: 30
+
+      - name: Report deploy to Discord
+        if: always()
+        shell: bash
+        env:
+          DISCORD_DEPLOY_WEBHOOK: ${{ secrets.DISCORD_DEPLOY_WEBHOOK }}
+          JOB_STATUS: ${{ job.status }}
+          DRY_RUN: ${{ steps.plan.outputs.dry_run }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          CODING_AGENTS_REPORT: ${{ steps.coding_agents.outputs.report }}
+        run: bash deploy/report-discord.sh

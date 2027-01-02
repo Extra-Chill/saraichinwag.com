@@ -43,3 +43,5 @@ jobs:
         run: python3 deploy/tests/deploy-config-test.py
       - name: wp-coding-agents upgrade poller
         run: python3 deploy/tests/coding-agents-upgrade-test.py
+      - name: Discord deploy notifications
+        run: python3 deploy/tests/report-discord-test.py

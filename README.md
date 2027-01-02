@@ -39,6 +39,7 @@ Merging to `main` deploys it. `deploy.yml` runs after Release, builds `main`, an
 
 - Unattended runs touch the server only when the repository variable `DEPLOY_AUTOMATION` is `enabled`. `gh variable set DEPLOY_AUTOMATION --body paused` turns them back into plan-only runs.
 - Manual runs default to a dry run.
+- Set the optional repository secret `DISCORD_DEPLOY_WEBHOOK` to post deploys, completed toolchain upgrades, and failures to Discord with a link to the Actions run. Dry runs, cancelled runs, and no-op runs (including deferred upgrades with no deploy) do not post. Webhook delivery failures only warn.
 - The server is reached as a dedicated `deploy` user with write access limited to these components' directories. Secrets: `SARAI_DEPLOY_SSH_KEY`, `SARAI_DEPLOY_KNOWN_HOSTS`.
 
 ## Building locally
